@@ -185,6 +185,31 @@ join prescription_details pd
 on pr.prescription_id=pd.prescription_id where not exists( select 1 from sales s where pr.patient_id = p.patient_id
  and pd.medicine_id=s.medicine_id);
  
+
+-- Create a trigger to check medicine stock availability before inserting a new sale and prevent sales when stock is insufficient.
+
+delimiter //
+
+create trigger check_stock
+before insert on sales
+for each row
+begin
+    declare available_stock int;
+
+    select stock_quantity
+    into available_stock
+    from medicines
+    where medicine_id = new.medicine_id;
+
+    if available_stock < new.quantity then
+        signal sqlstate '45000'
+        set message_text = 'Insufficient stock available';
+    end if;
+
+end //
+
+delimiter ;
+
 -- Create a trigger that reduces stock_quantity from the Medicines table after each insertion into the Sales table.
 
 delimiter //
