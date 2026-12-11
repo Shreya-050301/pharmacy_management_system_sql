@@ -200,25 +200,27 @@ delimiter ;
 
 
 --  Create a trigger to send a restock alert (insert into Restock_Alerts table) when stock_quantity falls below 10.
+
 delimiter //
-create trigger restock_alert
+Create Trigger restock_alert
 after insert on sales
 for each row
-begin   
-	   update medicines
-	   set stock_quantity=stock_quantity-new.quantity
-       where medicine_id=new.medicine_id;
-       
-       if (select stock_quantity 
-        from medicines 
-        where medicine_id=new.medicine_id)<10 then
-       
-        insert into restock_alerts(medicine_id,alert_date,note)
-        values(new.medicine_id,curdate(),"stock  below 10");
-	   end if;
+FOLLOWS tri_reduce_stock
+begin
+
+    if (select stock_quantity
+        from medicines
+        Where medicine_id = NEW.medicine_id) < 10 then
+
+        insert INTO restock_alerts
+        (medicine_id, alert_date, note)
+        values
+        (NEW.medicine_id, CURDATE(), 'Stock below 10');
+
+    end if;
 end //
 delimiter ;
-       
+
 -- Create a procedure to generate a bill for a patient by calculating the total amount for all medicines purchased on a specific date
 
 delimiter //
